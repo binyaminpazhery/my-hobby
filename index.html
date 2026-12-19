@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Hobby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9edf2;--card:#fff;--ink:#101a2e;--mute:#5d6a80;--line:#d3dae4;--acc:#0e8f7e;--hot:#e4572e;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1524;--card:#17213a;--ink:#e8edf6;--mute:#93a0b8;--line:#2a3756;--acc:#27b9a5;--hot:#ff7a50;--on:#08101f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0}
+header{display:flex;align-items:center;gap:20px;padding:14px 20px;background:var(--ink);color:var(--bg);position:sticky;top:0;z-index:5;overflow-x:auto}
+header h1{font-size:22px;font-weight:800;white-space:nowrap}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:inherit;opacity:.65;padding:8px 12px;border-radius:8px;font:600 15px Figtree,sans-serif;cursor:pointer;white-space:nowrap}
+nav button.on{opacity:1;background:rgba(255,255,255,.14)}
+main{max-width:1000px;margin:0 auto;padding:20px}
+button,input{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 11px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.btn.hot{background:var(--hot);color:#fff;border-color:var(--hot)}
+.btn:focus-visible,input:focus-visible,nav button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.tabs .btn.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{background:var(--card);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)}
+.poster{aspect-ratio:2/3;background:var(--line) center/cover;display:grid;place-items:center;font:800 40px 'Bricolage Grotesque';color:var(--mute)}
+.card .b{padding:9px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card .t{font-weight:600;line-height:1.2;cursor:pointer}
+.sub{color:var(--mute);font-size:13px}
+.acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+.row{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;align-items:center}
+.row .poster{width:64px;aspect-ratio:2/3;flex:none;border-radius:6px;font-size:24px}
+.row .m{flex:1;min-width:0}
+.next{color:var(--hot);font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+input[type=search],input[type=text]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.hd{display:flex;gap:16px;margin-bottom:18px}
+.hd .poster{width:120px;flex:none;border-radius:8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+summary{padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600}
+.ep{display:flex;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid var(--line)}
+.ep input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.ep .n{flex:1;min-width:0}
+.ep.un{opacity:.5}
+.ep.nx{background:color-mix(in srgb,var(--hot) 12%,transparent)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;display:none;z-index:9}
+a{color:var(--acc)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+@media(max-width:520px){main{padding:14px}.hd .poster{width:90px}}
+</style>
+</head>
+<body>
+<header><h1>My Hobby</h1>
+<nav id="nav"></nav></header>
+<main id="main"></main>
+<div id="toast" role="status"></div>
+<script>
+const KEY='couchlog:data', TK='couchlog:tmdb';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch{toast('Could not save: browser storage is blocked.')}};
+const apiKey=()=>{try{return localStorage.getItem(TK)||''}catch{return''}};
+let view='next', mf='wishlist', sf='watching', q='', results=[], found={}, openKey=null, openS=new Set();
+const TABS=[['next','Up next'],['movies','Movies'],['series','Series'],['search','Search'],['settings','Settings']];
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
+async function tmdb(path,params={}){
+  const k=apiKey(); if(!k) throw new Error('Add your TMDB API key in Settings first.');
+  const u=new URL('https://api.themoviedb.org/3'+path);
+  u.searchParams.set('api_key',k); for(const x in params)u.searchParams.set(x,params[x]);
+  const r=await fetch(u); if(!r.ok) throw new Error(r.status===401?'TMDB rejected your API key.':'TMDB error '+r.status);
+  return r.json();
+}
+const poster=(it,cls='poster')=>{const p=it.poster?`https://image.tmdb.org/t/p/w185${it.poster}`:'';
+  return `<div class="${cls}" ${p?`style="background-image:url('${p}')"`:''}>${p?'':esc(it.title[0]||'?')}</div>`};
+
+/* ---------- series helpers ---------- */
+const eps=it=>(it.seasons||[]).flatMap(s=>s.eps.map(e=>({s:s.n,e:e.n,name:e.name,air:e.air,k:s.n+'x'+e.n})));
+const aired=e=>e.air&&e.air<=today();
+const nextEp=it=>eps(it).find(e=>!it.seen[e.k]);
+const stats=it=>{const a=eps(it).filter(aired);const d=a.filter(e=>it.seen[e.k]).length;return{d,t:a.length}};
+const isDone=it=>{const st=stats(it);return st.t>0&&st.d===st.t&&!nextEp(it)?.air||(st.t>0&&st.d===st.t&&!eps(it).some(e=>!it.seen[e.k]))};
+const code=e=>`S${String(e.s).padStart(2,'0')}E${String(e.e).padStart(2,'0')}`;
+
+/* ---------- data actions ---------- */
+async function hydrate(key){
+  const it=db[key]; if(!it)return;
+  try{
+    if(it.type==='movie'){const d=await tmdb(`/movie/${it.id}/external_ids`);it.imdb=d.imdb_id}
+    else{
+      const d=await tmdb(`/tv/${it.id}`,{append_to_response:'external_ids'});
+      it.imdb=d.external_ids?.imdb_id; it.state=d.status;
+      const ns=d.seasons.filter(s=>s.season_number>0).map(s=>s.season_number);
+      const ss=await Promise.all(ns.map(n=>tmdb(`/tv/${it.id}/season/${n}`)));
+      it.seasons=ss.map(s=>({n:s.season_number,eps:s.episodes.map(e=>({n:e.episode_number,name:e.name,air:e.air_date}))}));
+    }
+    save();render();
+  }catch(e){toast(e.message)}
+}
+function add(key,status){
+  const r=found[key]; if(!r||db[key])return;
+  db[key]={type:r.type,id:r.id,title:r.title,year:r.year,poster:r.poster,status,seen:{},seasons:[],added:Date.now()};
+  save();render();toast('Added “'+r.title+'”');hydrate(key);
+}
+function markUpTo(it,k){
+  let hit=false;
+  for(const e of eps(it)){it.seen[e.k]=true; if(e.k===k)break}
+}
+
+/* ---------- views ---------- */
+function movieCard(it,key){
+  const w=it.status==='watched';
+  return `<div class="card">${poster(it)}<div class="b"><div class="t" data-act="open" data-key="${key}">${esc(it.title)}</div>
+  <div class="sub">${esc(it.year||'')} ${it.imdb?`· <a href="https://www.imdb.com/title/${it.imdb}/" target="_blank" rel="noopener">IMDb</a>`:''}</div>
+  <div class="acts"><button class="btn ${w?'':'pri'}" data-act="toggle-movie" data-key="${key}">${w?'Move to wishlist':'Mark watched'}</button>
+  <button class="btn" data-act="remove" data-key="${key}" aria-label="Remove">✕</button></div></div></div>`;
+}
+function seriesCard(it,key){
+  const st=stats(it),n=nextEp(it);
+  const pct=st.t?Math.round(st.d/st.t*100):0;
+  return `<div class="card">${poster(it)}<div class="b"><div class="t" data-act="open" data-key="${key}">${esc(it.title)}</div>
+  <div class="sub">${esc(it.year||'')} ${it.imdb?`· <a href="https://www.imdb.com/title/${it.imdb}/" target="_blank" rel="noopener">IMDb</a>`:''}</div>
+  ${it.status==='watching'?`<div class="sub">${st.d}/${st.t} aired watched</div><div class="bar"><i style="width:${pct}%"></i></div>`:''}
+  <div class="acts">${it.status==='wishlist'?`<button class="btn pri" data-act="start" data-key="${key}">Start watching</button>`:`<button class="btn" data-act="open" data-key="${key}">Episodes</button>`}
+  <button class="btn" data-act="remove" data-key="${key}" aria-label="Remove">✕</button></div></div></div>`;
+}
+const list=t=>Object.entries(db).filter(([,v])=>v.type===t).sort((a,b)=>b[1].added-a[1].added);
+
+function vNext(){
+  const w=list('tv').filter(([,v])=>v.status==='watching');
+  const rows=w.map(([k,it])=>{
+    const n=nextEp(it),st=stats(it);
+    if(!it.seasons.length) return `<div class="row">${poster(it)}<div class="m"><b>${esc(it.title)}</b><div class="sub">Loading episodes…</div></div></div>`;
+    let line,btn='';
+    if(!n){line='<span class="sub">All caught up</span>'}
+    else if(aired(n)){line=`<span class="next">Next: ${code(n)}</span> ${esc(n.name)}`;btn=`<button class="btn hot" data-act="ep-next" data-key="${k}" data-ep="${n.k}">Watched</button>`}
+    else{line=`<span class="sub">Next: ${code(n)} airs ${esc(n.air||'(date TBA)')}</span>`}
+    return {k,it,n,html:`<div class="row">${poster(it)}<div class="m"><b class="t" style="cursor:pointer" data-act="open" data-key="${k}">${esc(it.title)}</b><div>${line}</div>
+      <div class="bar"><i style="width:${st.t?st.d/st.t*100:0}%"></i></div></div>${btn}</div>`};
+  }).sort((a,b)=>(a.n&&aired(a.n)?0:1)-(b.n&&aired(b.n)?0:1));
+  return `<h2>Up next</h2><p class="sub">The next unwatched episode of every series you're watching.</p>`+
+    (rows.length?rows.map(r=>r.html||r).join(''):`<div class="empty">Nothing here yet. Search for a series and tap “Start watching”.</div>`);
+}
+function vMovies(){
+  const all=list('movie'),sh=all.filter(([,v])=>v.status===mf);
+  return `<div class="tabs">${[['wishlist','Wishlist'],['watched','Watched']].map(([k,l])=>`<button class="btn ${mf===k?'on':''}" data-act="mf" data-v="${k}">${l} (${all.filter(([,v])=>v.status===k).length})</button>`).join('')}</div>`+
+   (sh.length?`<div class="grid">${sh.map(([k,v])=>movieCard(v,k)).join('')}</div>`:`<div class="empty">No movies here.</div>`);
+}
+function vSeries(){
+  const all=list('tv');
+  const f=(v,k)=>k==='completed'?(v.status==='watching'&&isDone(v)):k==='watching'?(v.status==='watching'&&!isDone(v)):v.status==='wishlist';
+  const sh=all.filter(([,v])=>f(v,sf));
+  return `<div class="tabs">${[['watching','Watching'],['wishlist','Wishlist'],['completed','Completed']].map(([k,l])=>`<button class="btn ${sf===k?'on':''}" data-act="sf" data-v="${k}">${l} (${all.filter(([,v])=>f(v,k)).length})</button>`).join('')}</div>`+
+   (sh.length?`<div class="grid">${sh.map(([k,v])=>seriesCard(v,k)).join('')}</div>`:`<div class="empty">No series here.</div>`);
+}
+function vSearch(){
+  const res=results.map(r=>{
+    const key=r.type+':'+r.id,have=db[key];
+    const a=have?`<span class="sub">In your library (${esc(have.status)})</span>`:
+      r.type==='movie'?`<button class="btn" data-act="add" data-key="${key}" data-st="wishlist">Wishlist</button><button class="btn pri" data-act="add" data-key="${key}" data-st="watched">Watched</button>`
+      :`<button class="btn" data-act="add" data-key="${key}" data-st="wishlist">Wishlist</button><button class="btn pri" data-act="add" data-key="${key}" data-st="watching">Start watching</button>`;
+    return `<div class="row">${poster(r)}<div class="m"><b>${esc(r.title)}</b><div class="sub">${r.type==='movie'?'Movie':'Series'} · ${esc(r.year||'n/a')}</div>
+      <div class="sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.overview||'')}</div><div class="acts" style="margin-top:6px">${a}</div></div></div>`;
+  }).join('');
+  return `<form id="sf"><input type="search" id="q" placeholder="Search movies and series" value="${esc(q)}" aria-label="Search"></form><div style="height:14px"></div>`+
+    (res||`<div class="empty">${q?'No results.':'Type a title and press Enter.'}</div>`);
+}
+function vSettings(){
+  return `<h2>Settings</h2>
+  <div class="note"><b>TMDB API key</b><p class="sub">Movie and series data (with IMDb IDs and episode lists) comes from TMDB. Create a free account at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> and paste the “API Key (v3 auth)” here. It stays in this browser only.</p>
+  <input type="text" id="key" value="${esc(apiKey())}" placeholder="Paste API key" autocomplete="off"><div style="height:8px"></div><button class="btn pri" data-act="savekey">Save key</button></div>
+  <div class="note"><b>Backup</b><p class="sub">Your data lives in this browser. Export a backup file now and then, and use Import to move to another device.</p>
+  <button class="btn" data-act="export">Export backup</button> <button class="btn" data-act="import">Import backup</button>
+  <input type="file" id="file" accept="application/json" hidden></div>
+  <div class="note"><b>Refresh episodes</b><p class="sub">Pull the latest episode lists for all series you're watching (picks up new episodes and seasons).</p><button class="btn" data-act="refresh">Refresh all series</button></div>`;
+}
+function vDetail(){
+  const it=db[openKey]; if(!it){openKey=null;return render()}
+  const sb=`<div class="hd">${poster(it)}<div><h2>${esc(it.title)}</h2><div class="sub">${esc(it.year||'')} ${it.imdb?`· <a href="https://www.imdb.com/title/${it.imdb}/" target="_blank" rel="noopener">View on IMDb</a>`:''}</div>
+  <div class="acts" style="margin-top:10px"><button class="btn" data-act="close">← Back</button>`;
+  if(it.type==='movie') return sb+`<button class="btn pri" data-act="toggle-movie" data-key="${openKey}">${it.status==='watched'?'Move to wishlist':'Mark watched'}</button></div></div></div>`;
+  const n=nextEp(it),st=stats(it);
+  if(n) openS.add(openKey+':'+n.s);
+  const seasons=it.seasons.map(s=>{
+    const o=openS.has(openKey+':'+s.n),d=s.eps.filter(e=>it.seen[s.n+'x'+e.n]).length;
+    return `<details ${o?'open':''} ontoggle="tg(this,'${openKey}:${s.n}')"><summary><span>Season ${s.n} <span class="sub">${d}/${s.eps.length}</span></span>
+     <button class="btn" data-act="season" data-key="${openKey}" data-s="${s.n}">${d===s.eps.length?'Unmark season':'Mark season'}</button></summary>
+     ${s.eps.map(e=>{const k=s.n+'x'+e.n,ob={s:s.n,e:e.n,air:e.air};return `<label class="ep ${aired(ob)?'':'un'} ${n&&n.k===k?'nx':''}">
+       <input type="checkbox" data-act="ep" data-key="${openKey}" data-ep="${k}" ${it.seen[k]?'checked':''}>
+       <span class="n">${code(ob)} · ${esc(e.name)}<div class="sub">${esc(e.air||'Date TBA')}${aired(ob)?'':' · not aired'}</div></span>
+       <button class="btn" data-act="upto" data-key="${openKey}" data-ep="${k}" title="Mark everything up to here as watched">Up to here</button></label>`}).join('')}</details>`}).join('');
+  return sb+(it.status==='wishlist'?`<button class="btn pri" data-act="start" data-key="${openKey}">Start watching</button>`:'')+`</div></div></div>
+   ${it.status==='watching'?`<p>${n?`<span class="next">Next up: ${code(n)}</span> ${esc(n.name)}`:'All caught up.'} <span class="sub">(${st.d}/${st.t} aired episodes watched)</span></p>`:''}
+   ${seasons||'<div class="empty">Loading episodes…</div>'}`;
+}
+function tg(el,k){el.open?openS.add(k):openS.delete(k)}
+
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${view===k&&!openKey?'on':''}" data-act="nav" data-v="${k}">${l}</button>`).join('');
+  const v={next:vNext,movies:vMovies,series:vSeries,search:vSearch,settings:vSettings};
+  $('#main').innerHTML=openKey?vDetail():v[view]();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async ev=>{
+  const el=ev.target.closest('[data-act]'); if(!el)return;
+  if(el.tagName==='A')return;
+  const a=el.dataset.act,k=el.dataset.key,it=db[k];
+  if(el.closest('summary')&&el.tagName==='BUTTON')ev.preventDefault();
+  if(a==='nav'){view=el.dataset.v;openKey=null}
+  else if(a==='mf')mf=el.dataset.v;
+  else if(a==='sf')sf=el.dataset.v;
+  else if(a==='open')openKey=k;
+  else if(a==='close')openKey=null;
+  else if(a==='add')add(k,el.dataset.st);
+  else if(a==='toggle-movie'){it.status=it.status==='watched'?'wishlist':'watched';save()}
+  else if(a==='start'){it.status='watching';save();sf='watching'}
+  else if(a==='remove'){if(confirm('Remove “'+it.title+'” from your library?')){delete db[k];save();openKey=null}}
+  else if(a==='ep'){if(el.checked)it.seen[el.dataset.ep]=true;else delete it.seen[el.dataset.ep];save()}
+  else if(a==='ep-next'){it.seen[el.dataset.ep]=true;save()}
+  else if(a==='upto'){ev.preventDefault();markUpTo(it,el.dataset.ep);save()}
+  else if(a==='season'){const s=it.seasons.find(x=>x.n==el.dataset.s);const all=s.eps.every(e=>it.seen[s.n+'x'+e.n]);
+    s.eps.forEach(e=>{all?delete it.seen[s.n+'x'+e.n]:it.seen[s.n+'x'+e.n]=true});save()}
+  else if(a==='savekey'){try{localStorage.setItem(TK,$('#key').value.trim());toast('Key saved.')}catch{toast('Could not save key.')}return}
+  else if(a==='export'){const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='couchlog-backup.json';l.click();return}
+  else if(a==='import'){$('#file').click();return}
+  else if(a==='refresh'){toast('Refreshing…');for(const [key,v] of Object.entries(db))if(v.type==='tv'&&v.status==='watching')await hydrate(key);toast('Episodes refreshed.');return}
+  render();
+});
+document.addEventListener('submit',async ev=>{
+  if(ev.target.id!=='sf')return; ev.preventDefault();
+  q=$('#q').value.trim(); if(!q)return;
+  try{
+    const d=await tmdb('/search/multi',{query:q,include_adult:'false'});
+    results=d.results.filter(r=>r.media_type==='movie'||r.media_type==='tv').slice(0,15).map(r=>({type:r.media_type,id:r.id,
+      title:r.title||r.name,year:(r.release_date||r.first_air_date||'').slice(0,4),poster:r.poster_path,overview:r.overview}));
+    found={};results.forEach(r=>found[r.type+':'+r.id]=r);
+  }catch(e){toast(e.message);results=[]}
+  render();
+});
+document.addEventListener('change',ev=>{
+  if(ev.target.id!=='file')return;
+  const f=ev.target.files[0]; if(!f)return;
+  f.text().then(t=>{try{const d=JSON.parse(t);if(typeof d!=='object')throw 0;db={...db,...d};save();toast('Backup imported.');render()}catch{toast('That file is not a valid backup.')}});
+});
+render();
+</script>
+</body>
+</html>
