@@ -69,6 +69,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch{toast('Could not save: browser storage is blocked.')}};
 const apiKey=()=>{try{return localStorage.getItem(TK)||''}catch{return''}};
+let busy=false, st_t, seq=0;
 let view='next', mf='wishlist', sf='watching', q='', results=[], found={}, openKey=null, openS=new Set();
 const TABS=[['next','Up next'],['movies','Movies'],['series','Series'],['search','Search'],['settings','Settings']];
 
@@ -162,7 +163,7 @@ function vSeries(){
   return `<div class="tabs">${[['watching','Watching'],['wishlist','Wishlist'],['completed','Completed']].map(([k,l])=>`<button class="btn ${sf===k?'on':''}" data-act="sf" data-v="${k}">${l} (${all.filter(([,v])=>f(v,k)).length})</button>`).join('')}</div>`+
    (sh.length?`<div class="grid">${sh.map(([k,v])=>seriesCard(v,k)).join('')}</div>`:`<div class="empty">No series here.</div>`);
 }
-function vSearch(){
+function resHtml(){
   const res=results.map(r=>{
     const key=r.type+':'+r.id,have=db[key];
     const a=have?`<span class="sub">In your library (${esc(have.status)})</span>`:
@@ -171,8 +172,10 @@ function vSearch(){
     return `<div class="row">${poster(r)}<div class="m"><b>${esc(r.title)}</b><div class="sub">${r.type==='movie'?'Movie':'Series'} · ${esc(r.year||'n/a')}</div>
       <div class="sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.overview||'')}</div><div class="acts" style="margin-top:6px">${a}</div></div></div>`;
   }).join('');
-  return `<form id="sf"><input type="search" id="q" placeholder="Search movies and series" value="${esc(q)}" aria-label="Search"></form><div style="height:14px"></div>`+
-    (res||`<div class="empty">${q?'No results.':'Type a title and press Enter.'}</div>`);
+  return res||`<div class="empty">${busy?'Searching…':q?'No results.':'Start typing a title to search.'}</div>`;
+}
+function vSearch(){
+  return `<form id="sf"><input type="search" id="q" placeholder="Search movies and series" value="${esc(q)}" aria-label="Search" autocomplete="off"></form><div style="height:14px"></div><div id="res">${resHtml()}</div>`;
 }
 function vSettings(){
   return `<h2>Settings</h2>
@@ -236,16 +239,30 @@ document.addEventListener('click',async ev=>{
   else if(a==='refresh'){toast('Refreshing…');for(const [key,v] of Object.entries(db))if(v.type==='tv'&&v.status==='watching')await hydrate(key);toast('Episodes refreshed.');return}
   render();
 });
-document.addEventListener('submit',async ev=>{
-  if(ev.target.id!=='sf')return; ev.preventDefault();
-  q=$('#q').value.trim(); if(!q)return;
+async function doSearch(){
+  const my=++seq;
+  if(!q){results=[];found={};busy=false;const r=$('#res');if(r)r.innerHTML=resHtml();return}
+  busy=true;
   try{
     const d=await tmdb('/search/multi',{query:q,include_adult:'false'});
+    if(my!==seq)return;
     results=d.results.filter(r=>r.media_type==='movie'||r.media_type==='tv').slice(0,15).map(r=>({type:r.media_type,id:r.id,
       title:r.title||r.name,year:(r.release_date||r.first_air_date||'').slice(0,4),poster:r.poster_path,overview:r.overview}));
     found={};results.forEach(r=>found[r.type+':'+r.id]=r);
-  }catch(e){toast(e.message);results=[]}
-  render();
+  }catch(e){if(my!==seq)return;toast(e.message);results=[]}
+  busy=false;
+  const r=$('#res');if(r)r.innerHTML=resHtml();
+}
+document.addEventListener('input',ev=>{
+  if(ev.target.id!=='q')return;
+  q=ev.target.value.trim();
+  clearTimeout(st_t);
+  if(q.length<2){seq++;results=[];busy=false;$('#res').innerHTML=resHtml();return}
+  st_t=setTimeout(doSearch,300);
+});
+document.addEventListener('submit',ev=>{
+  if(ev.target.id!=='sf')return; ev.preventDefault();
+  clearTimeout(st_t);q=$('#q').value.trim();doSearch();
 });
 document.addEventListener('change',ev=>{
   if(ev.target.id!=='file')return;
